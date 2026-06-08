@@ -1,0 +1,73 @@
+---
+- name: Установка Apache
+  package:
+    name: "{{ apache_package }}"
+    state: present
+  become: yes
+
+- name: Создание директории для сайта
+  file:
+    path: /var/www/ansible-site
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+  become: yes
+  when: ansible_os_family == "Debian"
+
+- name: Копирование index.html из шаблона
+  template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: www-data
+    group: www-data
+    mode: '0644'
+  become: yes
+  notify: restart apache
+
+- name: Копирование конфигурации сайта
+  template:
+    src: 000-default.conf.j2
+    dest: "{{ apache_conf_dir }}/000-default.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  become: yes
+  notify: restart apache
+
+- name: Включение и запуск Apache
+  systemd:
+    name: "{{ apache_service }}"
+    state: started
+    enabled: yes
+    daemon_reload: yes
+  become: yes
+
+- name: Открыть порт 80 в firewall (ufw)
+  ufw:
+    rule: allow
+    port: '80'
+    proto: tcp
+  become: yes
+  when: ansible_os_family == "Debian" and ansible_distribution == "Ubuntu"
+  ignore_errors: yes
+
+- name: Проверка доступности веб-сайта
+  uri:
+    url: "http://{{ ansible_host }}"
+    method: GET
+    status_code: 200
+    validate_certs: no
+  register: website_check
+  delegate_to: localhost
+  become: no
+  ignore_errors: yes
+
+- name: Вывод результата проверки
+  debug:
+    msg: "Сайт на хосте {{ inventory_hostname }} доступен по адресу http://{{ ansible_host }} - статус: {{ website_check.status | default('не доступен') }}"
+  when: website_check is defined and website_check.status is defined
+
+- name: Вывод результата проверки
+  debug:
+    msg: "Сайт доступен по адресу http://{{ ansible_default_ipv4.address }} - статус: {{ website_check.status }}"

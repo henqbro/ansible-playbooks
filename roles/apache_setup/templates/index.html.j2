@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Сервер {{ ansible_hostname }}</title>
+    <meta charset="utf-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f0f8ff;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .info {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-left: 4px solid #4CAF50;
+        }
+        .label {
+            font-weight: bold;
+            color: #555;
+            width: 150px;
+            display: inline-block;
+        }
+        .value {
+            color: #333;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #777;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Сервер: {{ ansible_hostname }}</h1>
+        
+        <div class="info">
+            <p><span class="label">Hostname:</span> <span class="value">{{ ansible_hostname }}</span></p>
+            <p><span class="label">IP-адрес:</span> <span class="value">{{ ansible_default_ipv4.address }}</span></p>
+            <p><span class="label">Операционная система:</span> <span class="value">{{ ansible_distribution }} {{ ansible_distribution_version }}</span></p>
+        </div>
+        
+        <div class="info">
+            <p><span class="label">Процессор:</span> <span class="value">{{ ansible_processor[2] if ansible_processor is defined else 'N/A' }}</span></p>
+            <p><span class="label">Ядер CPU:</span> <span class="value">{{ ansible_processor_cores }} ({{ ansible_processor_vcpus }} vCPU)</span></p>
+            <p><span class="label">Оперативная память:</span> <span class="value">{{ (ansible_memtotal_mb / 1024) | round(2) }} GB</span></p>
+        </div>
+        
+        <div class="info">
+            <p><span class="label">Жесткий диск:</span> 
+                <span class="value">
+                {% if ansible_mounts is defined and ansible_mounts | length > 0 %}
+                    {{ (ansible_mounts[0].size_total / 1024 / 1024 / 1024) | round(2) }} GB
+                {% else %}
+                    Н/Д
+                {% endif %}
+                </span>
+            </p>
+            <p><span class="label">Свободно места:</span> 
+                <span class="value">
+                {% if ansible_mounts is defined and ansible_mounts | length > 0 %}
+                    {{ (ansible_mounts[0].size_available / 1024 / 1024 / 1024) | round(2) }} GB
+                {% else %}
+                    Н/Д
+                {% endif %}
+                </span>
+            </p>
+        </div>
+        
+        <div class="info">
+            <p><span class="label">Время на сервере:</span> <span class="value">{{ ansible_date_time.date }} {{ ansible_date_time.time }}</span></p>
+        </div>
+        
+        <div class="footer">
+            <p>🛠️ Управляется Ansible | Хорошего дня, системный администратор!</p>
+        </div>
+    </div>
+</body>
+</html>

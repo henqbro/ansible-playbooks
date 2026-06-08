@@ -1,0 +1,39 @@
+---
+- name: Установка и настройка tuned
+  hosts: my_vms
+  become: yes
+  
+  tasks:
+    - name: Обновить кэш пакетов (для Ubuntu/Debian)
+      apt:
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+      
+    - name: Установить tuned
+      package:
+        name: tuned
+        state: present
+        
+    - name: Запустить и добавить в автозагрузку сервис tuned
+      systemd:
+        name: tuned
+        state: started
+        enabled: yes
+        daemon_reload: yes
+        
+    - name: Проверить статус сервиса tuned
+      command: systemctl status tuned --no-pager
+      register: tuned_status
+      
+    - name: Показать статус tuned
+      debug:
+        var: tuned_status.stdout_lines
+        
+    - name: Проверить активный профиль tuned
+      command: tuned-adm active
+      register: tuned_profile
+      ignore_errors: yes
+      
+    - name: Показать активный профиль
+      debug:
+        var: tuned_profile.stdout

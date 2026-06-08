@@ -1,0 +1,30 @@
+---
+- name: Установка и настройка Apache с использованием роли
+  hosts: my_vms
+  become: yes
+  
+  vars:
+    apache_package: apache2
+    apache_service: apache2
+    
+  roles:
+    - apache_setup
+    
+  post_tasks:
+    - name: Финальная проверка всех хостов
+      uri:
+        url: "http://{{ hostvars[item].ansible_host | default(hostvars[item].ansible_default_ipv4.address) }}"
+        method: GET
+        status_code: 200
+        validate_certs: no
+      loop: "{{ groups['my_vms'] }}"
+      delegate_to: localhost
+      become: no  # Отключаем sudo
+      ignore_errors: yes  # Не останавливаем плейбук при ошибках проверки
+      register: final_check
+      
+    - name: Результаты проверки
+      debug:
+        msg: "Хост {{ item.item }} доступен по адресу http://{{ hostvars[item.item].ansible_default_ipv4.address }} - статус: {{ item.status | default('не доступен') }}"
+      loop: "{{ final_check.results }}"
+      when: item.status is defined

@@ -1,0 +1,51 @@
+---
+- name: Изменение приветствия MOTD с IP и hostname
+  hosts: my_vms
+  become: yes
+  
+  vars:
+    good_day_message: "Хорошего дня, системный администратор!"
+    
+  tasks:
+    - name: Создать резервную копию текущего MOTD
+      copy:
+        src: /etc/motd
+        dest: /etc/motd.backup.{{ ansible_date_time.epoch }}
+        remote_src: yes
+        backup: no
+      ignore_errors: yes
+      
+    - name: Создать новое приветствие MOTD
+      copy:
+        content: |
+          =====================================================
+          {{ good_day_message }}
+          =====================================================
+          
+          Информация о сервере:
+          -----------------------------------------------------
+          Hostname: {{ ansible_hostname }}
+          IP-адрес: {{ ansible_default_ipv4.address }}
+          Домен:    {{ ansible_domain | default('не настроен') }}
+          
+          Дополнительные IP-адреса:
+          {% for ip in ansible_all_ipv4_addresses %}
+            - {{ ip }}
+          {% endfor %}
+          
+          =====================================================
+          Дата входа: {{ ansible_date_time.date }}
+          Время входа: {{ ansible_date_time.time }}
+          =====================================================
+          
+          "Хорошего дня и продуктивной работы!"
+        dest: /etc/motd
+        mode: '0644'
+        
+    - name: Проверить содержимое нового MOTD
+      command: cat /etc/motd
+      register: new_motd
+      
+    - name: Показать новое приветствие
+      debug:
+        var: new_motd.stdout_lines

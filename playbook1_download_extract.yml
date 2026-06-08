@@ -1,0 +1,43 @@
+---
+- name: Скачать и распаковать архив
+  hosts: my_vms
+  become: yes
+  
+  vars:
+    download_url: "https://archive.apache.org/dist/kafka/3.5.0/kafka_2.13-3.5.0.tgz"
+    archive_name: "kafka.tgz"
+    extract_path: "/opt/kafka"
+    
+  tasks:
+    - name: Создать директорию для распаковки
+      file:
+        path: "{{ extract_path }}"
+        state: directory
+        mode: '0755'
+        
+    - name: Скачать архив
+      get_url:
+        url: "{{ download_url }}"
+        dest: "/tmp/{{ archive_name }}"
+        mode: '0644'
+        
+    - name: Распаковать архив
+      unarchive:
+        src: "/tmp/{{ archive_name }}"
+        dest: "{{ extract_path }}"
+        remote_src: yes
+        extra_opts: [--strip-components=1]
+        creates: "{{ extract_path }}/bin"
+        
+    - name: Удалить скачанный архив
+      file:
+        path: "/tmp/{{ archive_name }}"
+        state: absent
+        
+    - name: Проверить содержимое
+      command: ls -la {{ extract_path }}
+      register: result
+      
+    - name: Показать результат
+      debug:
+        var: result.stdout_lines

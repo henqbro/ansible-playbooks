@@ -1,0 +1,40 @@
+---
+- name: Изменение приветствия MOTD
+  hosts: my_vms
+  become: yes
+  
+  vars:
+    motd_message: "Добро пожаловать на сервер! Управляется Ansible. Дата: {{ ansible_date_time.date }}"
+    
+  tasks:
+    - name: Создать резервную копию текущего MOTD
+      copy:
+        src: /etc/motd
+        dest: /etc/motd.backup
+        remote_src: yes
+        backup: yes
+      ignore_errors: yes
+      
+    - name: Создать новый MOTD
+      copy:
+        content: |
+          {{ motd_message }}
+          
+          Системная информация:
+          - Hostname: {{ ansible_hostname }}
+          - IP адрес: {{ ansible_default_ipv4.address }}
+          - ОС: {{ ansible_distribution }} {{ ansible_distribution_version }}
+          - Ядро: {{ ansible_kernel }}
+          - Время: {{ ansible_date_time.time }}
+          
+          ========================================
+        dest: /etc/motd
+        mode: '0644'
+        
+    - name: Проверить содержимое нового MOTD
+      command: cat /etc/motd
+      register: new_motd
+      
+    - name: Показать новое приветствие
+      debug:
+        var: new_motd.stdout_lines
